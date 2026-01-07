@@ -2,6 +2,7 @@
 #include <iostream>
 #include <string>
 #include "PatientBST.h"
+#include <ctime> // we need this for answering the task 10
 using namespace std;
 
 /*
@@ -30,6 +31,16 @@ struct ConsultationNode {
 	ConsultationNode* next;
 };
 
+// helper function to get the current date
+void GetCurrentDate(int& day, int& month, int& year) {
+	time_t now = time(0);
+	tm currentDate;
+	localtime_s(&currentDate, &now);
+	day = currentDate.tm_mday;
+	month = currentDate.tm_mon + 1;
+	year = currentDate.tm_year + 1900;
+}
+int duration = 2; // duration in months for inactivity
 // Create the function to add a consultation to a patient's consultation linked list
 void AddConsultation(PatientNode* root, int patientId, Consultation c) {
 	// Search for the patient in the BST
@@ -133,4 +144,74 @@ void DisplayStatistics(PatientNode* root) {
 	cout << "Patients over 65: " << patientsOver65 << endl;
 	cout << "Patient with most consultations: " << maxPatientName
 		<< " (" << maxConsultations << " consultations)" << endl;
+}
+// helper function to calculate the difference in months 
+
+int CalculateMonthsDifference(Date lastConsultation, int currentDay, int currentMonth, int currentYear) {
+	// Calculate total months from year 0 for both dates
+	int currentTotalMonths = currentYear * 12 + currentMonth;
+	int lastConsultationTotalMonths = lastConsultation.year * 12 + lastConsultation.month;
+
+	int monthsDiff = currentTotalMonths - lastConsultationTotalMonths;
+	return monthsDiff;
+}
+
+// helper function to check if patient is inactive
+
+bool IsPatientInactive(PatientNode* patient, int duration, int currentDay, int currentMonth, int currentYear) {
+	// Check if patient has consultations
+	if(patient->data.consultations == nullptr) {
+		cout<< "the patient has no consultaions "<<endl;
+		return true;
+	}
+	// Get last consultation (head of list)
+	ConsultationNode* lastconsultaion = patient->data.consultations;
+	Date lastDate = lastconsultaion->data.consultationDate;
+	
+	// Calculate months difference
+	int monthsDiff = CalculateMonthsDifference(lastDate, currentDay, currentMonth, currentYear);
+	// Return true if >= duration
+	return monthsDiff >= duration;
+}
+
+// helper function to traverse the tree and collect inactive patient IDs
+void CollectInactiveIDs(PatientNode* root, int duration, int currentDay, int currentMonth, int currentYear,
+	int inactiveIDs[], int& count) {
+	if (root == nullptr) {
+		return;
+	}
+	// Travers left subtree
+	CollectInactiveIDs(root->left, duration, currentDay, currentMonth, currentYear, inactiveIDs, count);
+	// check if current patient is inactive 
+	if (IsPatientInactive(root, duration, currentDay, currentMonth, currentYear)) {
+		inactiveIDs[count++] = root->data.ID;
+	}
+	// Traverse right subtree
+	CollectInactiveIDs(root->right, duration, currentDay, currentMonth, currentYear, inactiveIDs, count);
+}
+
+// Function to removeclients that are inactive for certain period 
+PatientNode* RemoveInactivePatients(PatientNode* root, int duration) {
+	// Get current date
+	int currentDay, currentMonth, currentYear;
+	GetCurrentDate(currentDay, currentMonth, currentYear);
+
+	// Array to collect inactive patient IDs
+	int inactiveIDs[100];
+	int count = 0;
+
+	// Pass 1: Find inactive patients
+	CollectInactiveIDs(root, duration, currentDay, currentMonth, currentYear, inactiveIDs, count);
+
+	// Pass 2: Delete them
+	for (int i = 0; i < count; i++) {
+		root = DeletePatient(root, inactiveIDs[i]);
+		cout << "Removed inactive patient with ID: " << inactiveIDs[i] << endl;
+	}
+
+	if (count == 0) {
+		cout << "No inactive patients found." << endl;
+	}
+
+	return root;
 }

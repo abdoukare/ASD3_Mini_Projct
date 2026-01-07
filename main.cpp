@@ -1,6 +1,8 @@
 #include <iostream>
 #include "PatientBST.h"
 #include "Consultation.h"
+#include "Stack.h"
+#include "Queue.h"
 #include "main.h"
 
 using namespace std;
@@ -46,7 +48,7 @@ int main() {
 	root = InsertPatient(root, p3);
 
 	// ---------- Search patient ----------
-	int searchID = 002;
+	int searchID = 005;
 	PatientNode* foundPatient = SearchPatient(root, searchID);
 
 	PrintLine('-');
@@ -54,7 +56,14 @@ int main() {
 		cout << "Patient found: "
 			<< foundPatient->data.Fname << " "
 			<< foundPatient->data.Lname
-			<< ", Age: " << foundPatient->data.age << endl;
+			<< ", Age: " << foundPatient->data.age
+        << "Medical record: " 
+        << foundPatient->data.consultations->data.consultationDate.day << "/"
+        << foundPatient->data.consultations->data.consultationDate.month << "/"
+        << foundPatient->data.consultations->data.consultationDate.year << " "
+			<< "Medical record:" << foundPatient->data.consultations->data.attendingPhysician
+			<< "Medical record:" << foundPatient->data.consultations->data.diagnosis << endl;
+
 	}
 	else {
 		cout << "Patient with ID " << searchID << " not found." << endl;
@@ -96,5 +105,9 @@ int main() {
 	PrintLine('=');
 	DisplayStatistics(root);
 
+	// ---------- Inactive patients ----------
+	PrintLine('=');
+	int duration = 2; // months
+	root = RemoveInactivePatients(root, duration);
 	return 0;
 }
